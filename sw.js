@@ -6,7 +6,7 @@
 // the network first (the newest; the cache if there's no connection), every other file of the cache first: the
 // engine's, the archive, the zones as they're fetched and the music and art the game fetches in the background after
 // the start (streamed/: main/streamed.lua, 2026-11-19), so after one whole visit a second one has all of them offline.
-const BUILD = "7a3c43a396aa";
+const BUILD = "8683d84b44af";
 const CACHE = "myth-warden-" + BUILD;
 
 self.addEventListener("install", () => {

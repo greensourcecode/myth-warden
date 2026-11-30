@@ -337,6 +337,57 @@
 			window.globalThis = window;
 		}
 	</script>
+	<script id="myth-warden-music">
+		// The music in the browser (main/audio/music.script, owner 2026-11-29: "Isn't there a way to design the game so
+		// the music doesn't stutter to begin with?"): the browser's own players play it, apart from the game, so a long
+		// frame (a screen or the world loading) can't starve it. The game says which track sounds how loud each frame:
+		// mythWardenMusic.gain(id, url, gain); 0 pauses it. Out of sight the page is silent.
+		window.mythWardenMusic = (function () {
+			var players = {};
+			var gains = {};
+			function hidden() {
+				return document.visibilityState !== "visible";
+			}
+			function apply(id) {
+				var player = players[id];
+				var gain = hidden() ? 0 : gains[id];
+				player.volume = Math.max(0, Math.min(1, gain));
+				if (gain > 0 && player.paused) {
+					player.play().catch(function () {});
+				} else if (gain <= 0 && !player.paused) {
+					player.pause();
+				}
+			}
+			document.addEventListener("visibilitychange", function () {
+				for (var id in players) {
+					apply(id);
+				}
+			});
+			// (a play refused before the first click or key: tried again on the next one)
+			["pointerdown", "keydown", "touchend"].forEach(function (name) {
+				document.addEventListener(name, function () {
+					for (var id in players) {
+						apply(id);
+					}
+				}, true);
+			});
+			return {
+				gain: function (id, url, gain) {
+					if (!players[id]) {
+						var player = new Audio(url);
+						player.loop = true;
+						player.preload = "auto";
+						players[id] = player;
+					}
+					if (gain <= 0 && gains[id] > 0) {
+						players[id].currentTime = 0; // (a track starts over when it comes back)
+					}
+					gains[id] = gain;
+					apply(id);
+				}
+			};
+		})();
+	</script>
 	<script id='engine-loader' type='text/javascript' src="dmloader.js"></script>
 	<script id='engine-setup' type='text/javascript'>
 		// From here you can configure game startup parameters via the CUSTOM_PARAMETERS object,

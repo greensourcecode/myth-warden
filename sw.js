@@ -6,8 +6,18 @@
 // the network first (the newest; the cache if there's no connection), every other file of the cache first: the
 // engine's, the archive, the zones as they're fetched and the music and art the game fetches in the background after
 // the start (streamed/: main/streamed.lua, 2026-11-19), so after one whole visit a second one has all of them offline.
-const BUILD = "45bcb834730f";
+// What isn't in the cache is asked of the site itself (fromSite), never answered by the browser's own HTTP cache: the
+// engine's and the archive's files keep their names in every build, and the site lets a browser keep a file 10 minutes,
+// so a new build's worker filling its cache from there could keep the last build's files under the new build's name.
+const BUILD = "c7b4ffece18d";
 const CACHE = "myth-warden-" + BUILD;
+
+// The site's own answer: "no-cache" makes the browser ask the site whether its kept copy is still the file (an unchanged
+// one costs a short "not modified"). A request for part of a file (a Range header) is sent as it is: a copy of it made
+// with an init would lose that header.
+function fromSite(request) {
+    return request.headers.has("range") ? fetch(request) : fetch(request, { cache: "no-cache" });
+}
 
 self.addEventListener("install", () => {
     self.skipWaiting();
@@ -36,7 +46,7 @@ self.addEventListener("fetch", (event) => {
     if (request.mode === "navigate") {
         event.respondWith((async () => {
             try {
-                const response = await fetch(request);
+                const response = await fromSite(request);
                 if (response.ok) {
                     (await caches.open(CACHE)).put(request, response.clone());
                 }
@@ -53,7 +63,7 @@ self.addEventListener("fetch", (event) => {
         if (kept) {
             return kept;
         }
-        const response = await fetch(request);
+        const response = await fromSite(request);
         if (response.status === 200 && response.type === "basic") {
             cache.put(request, response.clone());
         }
